@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>House Wall Area Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased pb-16">
+  <!-- Header -->
+  <header class="bg-slate-900 text-white py-6 shadow-md">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight">House Wall Area Calculator</h1>
+        <p class="text-slate-400 text-sm mt-1">Calculate gross wall area, deduct openings, and add extra surfaces in m²</p>
+      </div>
+      <button id="resetBtn" type="button" class="self-start sm:self-auto px-4 py-2 text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-700 transition">
+        Reset All
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <!-- Left Column: Step-by-Step Inputs -->
+    <div class="lg:col-span-2 space-y-6">
+
+      <!-- STEP 1: Wall Height Selection -->
+      <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="flex items-center justify-center w-7 h-7 rounded-full bg-blue-600 text-white text-sm font-bold">1</span>
+          <h2 class="text-lg font-semibold text-slate-900">Select Wall Height</h2>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" role="tablist">
+          <button type="button" data-height="2.4" class="height-tab active-tab py-2.5 px-3 rounded-lg border text-sm font-semibold transition text-center bg-blue-600 text-white border-blue-600 shadow-sm">
+            2.4 m
+          </button>
+          <button type="button" data-height="2.6" class="height-tab py-2.5 px-3 rounded-lg border text-sm font-semibold transition text-center bg-white text-slate-700 border-slate-300 hover:bg-slate-50">
+            2.6 m
+          </button>
+          <button type="button" data-height="2.7" class="height-tab py-2.5 px-3 rounded-lg border text-sm font-semibold transition text-center bg-white text-slate-700 border-slate-300 hover:bg-slate-50">
+            2.7 m
+          </button>
+          <button type="button" data-height="custom" class="height-tab py-2.5 px-3 rounded-lg border text-sm font-semibold transition text-center bg-white text-slate-700 border-slate-300 hover:bg-slate-50">
+            Custom
+          </button>
+        </div>
+
+        <!-- Custom Height Input -->
+        <div id="customHeightContainer" class="hidden mt-4 pt-4 border-t border-slate-100">
+          <label for="customHeightInput" class="block text-sm font-medium text-slate-700 mb-1">Enter Custom Wall Height (meters)</label>
+          <div class="relative max-w-xs">
+            <input type="number" id="customHeightInput" step="0.01" min="0" placeholder="e.g., 3.10"
+              class="w-full rounded-lg border border-slate-300 px-3.5 py-2 pr-10 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+            <span class="absolute right-3 top-2 text-slate-400 text-sm font-medium">m</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 2: Walls Configuration -->
+      <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
+          <div class="flex items-center gap-3">
+            <span class="flex items-center justify-center w-7 h-7 rounded-full bg-blue-600 text-white text-sm font-bold">2</span>
+            <h2 class="text-lg font-semibold text-slate-900">Wall Dimensions</h2>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <label for="numWallsInput" class="text-sm font-medium text-slate-700">Number of Walls:</label>
+            <input type="number" id="numWallsInput" min="1" max="100" value="4"
+              class="w-20 rounded-lg border border-slate-300 px-3 py-1.5 text-center font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <th class="py-2.5 px-3 w-24">Wall #</th>
+                <th class="py-2.5 px-3">Wall Length (m)</th>
+                <th class="py-2.5 px-3 text-center">Height (m)</th>
+                <th class="py-2.5 px-3 text-right">Wall Area (m²)</th>
+              </tr>
+            </thead>
+            <tbody id="wallsTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Dynamic Wall Rows -->
+            </tbody>
+            <tfoot>
+              <tr class="bg-slate-50 font-semibold text-slate-900 border-t-2 border-slate-200">
+                <td colspan="3" class="py-3 px-3 text-right text-sm">Total Gross Wall Area:</td>
+                <td class="py-3 px-3 text-right text-base text-blue-700"><span id="totalWallAreaDisplay">0.00</span> m²</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <!-- STEP 3: Doors and Windows -->
+      <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
+          <div class="flex items-center gap-3">
+            <span class="flex items-center justify-center w-7 h-7 rounded-full bg-blue-600 text-white text-sm font-bold">3</span>
+            <h2 class="text-lg font-semibold text-slate-900">Doors & Windows (Deductions)</h2>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <label for="numOpeningsInput" class="text-sm font-medium text-slate-700">Number of Doors & Windows:</label>
+            <input type="number" id="numOpeningsInput" min="0" max="100" value="2"
+              class="w-20 rounded-lg border border-slate-300 px-3 py-1.5 text-center font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div id="openingsContainer">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <th class="py-2.5 px-3 w-36">Opening #</th>
+                  <th class="py-2.5 px-3">Door / Window Area (m²)</th>
+                </tr>
+              </thead>
+              <tbody id="openingsTableBody" class="divide-y divide-slate-100 text-sm">
+                <!-- Dynamic Opening Rows -->
+              </tbody>
+              <tfoot>
+                <tr class="bg-slate-50 font-semibold text-slate-900 border-t-2 border-slate-200">
+                  <td class="py-3 px-3 text-right text-sm">Total Doors & Windows Area:</td>
+                  <td class="py-3 px-3 text-right text-base text-rose-600"><span id="totalOpeningsAreaDisplay">0.00</span> m²</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- Net Area Callout -->
+        <div class="mt-4 p-3.5 rounded-lg bg-slate-100 flex items-center justify-between">
+          <span class="text-sm font-medium text-slate-700">Net Wall Area (Walls − Doors & Windows):</span>
+          <span class="text-base font-bold text-slate-900"><span id="netWallAreaDisplay">0.00</span> m²</span>
+        </div>
+      </section>
+
+      <!-- STEP 4: Extra Area -->
+      <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="flex items-center justify-center w-7 h-7 rounded-full bg-blue-600 text-white text-sm font-bold">4</span>
+          <h2 class="text-lg font-semibold text-slate-900">Extra Area to Add</h2>
+        </div>
+
+        <p class="text-sm text-slate-600 mb-3">Is there any extra wall area to add (e.g., gables, columns, or additional sections)?</p>
+
+        <div class="flex items-center gap-3 mb-4">
+          <button type="button" id="extraNoBtn" class="px-4 py-2 rounded-lg text-sm font-semibold border bg-blue-600 text-white border-blue-600 transition">
+            No Extra Area
+          </button>
+          <button type="button" id="extraYesBtn" class="px-4 py-2 rounded-lg text-sm font-semibold border bg-white text-slate-700 border-slate-300 hover:bg-slate-50 transition">
+            Yes, Add Extra Area
+          </button>
+        </div>
+
+        <div id="extraAreaInputContainer" class="hidden pt-3 border-t border-slate-100">
+          <label for="extraAreaInput" class="block text-sm font-medium text-slate-700 mb-1">Enter Extra Area (m²)</label>
+          <div class="relative max-w-xs">
+            <input type="number" id="extraAreaInput" step="0.01" min="0" placeholder="0.00"
+              class="w-full rounded-lg border border-slate-300 px-3.5 py-2 pr-10 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <span class="absolute right-3 top-2 text-slate-400 text-sm font-medium">m²</span>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Right Column: Sticky Calculation Summary -->
+    <div class="lg:col-span-1">
+      <div class="bg-slate-900 text-white rounded-xl shadow-lg p-6 sticky top-6">
+        <h2 class="text-lg font-bold tracking-tight border-b border-slate-700 pb-3 mb-4">Final Calculation Summary</h2>
+
+        <div class="space-y-3 text-sm">
+          <div class="flex justify-between items-center">
+            <span class="text-slate-400">Selected Wall Height:</span>
+            <span class="font-semibold text-white"><span id="summaryHeight">2.40</span> m</span>
+          </div>
+
+          <div class="flex justify-between items-center">
+            <span class="text-slate-400">Total Walls Area (<span id="summaryWallCount">4</span> walls):</span>
+            <span class="font-semibold text-blue-400">+ <span id="summaryGrossWall">0.00</span> m²</span>
+          </div>
+
+          <div class="flex justify-between items-center">
+            <span class="text-slate-400">Doors & Windows (<span id="summaryOpeningCount">2</span> items):</span>
+            <span class="font-semibold text-rose-400">− <span id="summaryOpenings">0.00</span> m²</span>
+          </div>
+
+          <div class="border-t border-slate-800 pt-2.5 flex justify-between items-center">
+            <span class="text-slate-300 font-medium">Net Wall Area:</span>
+            <span class="font-semibold text-white"><span id="summaryNetWall">0.00</span> m²</span>
+          </div>
+
+          <div class="flex justify-between items-center">
+            <span class="text-slate-400">Extra Area Added:</span>
+            <span class="font-semibold text-emerald-400">+ <span id="summaryExtra">0.00</span> m²</span>
+          </div>
+        </div>
+
+        <div class="mt-6 pt-5 border-t border-slate-700">
+          <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Final Total Wall Area</div>
+          <div class="text-3xl font-bold text-emerald-400 mt-1">
+            <span id="finalTotalDisplay">0.00</span> <span class="text-lg font-normal text-slate-300">m²</span>
+          </div>
+        </div>
+
+        <button id="copySummaryBtn" type="button" class="mt-6 w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-lg text-sm transition shadow">
+          Copy Result Summary
+        </button>
+        <p id="copyFeedback" class="text-center text-xs text-emerald-400 mt-2 hidden">Copied to clipboard!</p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Application State
+    let selectedHeightMode = '2.4';
+    let customHeightValue = 0;
+    let wallLengths = [0, 0, 0, 0];
+    let openingAreas = [0, 0];
+    let hasExtraArea = false;
+    let extraAreaValue = 0;
+
+    // DOM Elements
+    const heightTabs = document.querySelectorAll('.height-tab');
+    const customHeightContainer = document.getElementById('customHeightContainer');
+    const customHeightInput = document.getElementById('customHeightInput');
+    const numWallsInput = document.getElementById('numWallsInput');
+    const wallsTableBody = document.getElementById('wallsTableBody');
+    const numOpeningsInput = document.getElementById('numOpeningsInput');
+    const openingsTableBody = document.getElementById('openingsTableBody');
+    const openingsContainer = document.getElementById('openingsContainer');
+    const extraNoBtn = document.getElementById('extraNoBtn');
+    const extraYesBtn = document.getElementById('extraYesBtn');
+    const extraAreaInputContainer = document.getElementById('extraAreaInputContainer');
+    const extraAreaInput = document.getElementById('extraAreaInput');
+    const resetBtn = document.getElementById('resetBtn');
+    const copySummaryBtn = document.getElementById('copySummaryBtn');
+    const copyFeedback = document.getElementById('copyFeedback');
+
+    function getActiveHeight() {
+      if (selectedHeightMode === 'custom') {
+        return Math.max(0, parseFloat(customHeightValue) || 0);
+      }
+      return parseFloat(selectedHeightMode);
+    }
+
+    function renderWallsTable() {
+      const height = getActiveHeight();
+      wallsTableBody.innerHTML = '';
+
+      wallLengths.forEach((length, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/70 transition';
+        const area = (parseFloat(length) || 0) * height;
+
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 font-medium text-slate-700">Wall ${idx + 1}</td>
+          <td class="py-2.5 px-3">
+            <input type="number" step="0.01" min="0" value="${length === 0 ? '' : length}" placeholder="0.00"
+              data-wall-index="${idx}"
+              class="wall-length-input w-full max-w-[160px] rounded-lg border border-slate-300 px-3 py-1.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </td>
+          <td class="py-2.5 px-3 text-center text-slate-500">× ${height.toFixed(2)} m</td>
+          <td class="py-2.5 px-3 text-right font-semibold text-slate-800" id="wall-area-${idx}">${area.toFixed(2)} m²</td>
+        `;
+        wallsTableBody.appendChild(tr);
+      });
+
+      document.querySelectorAll('.wall-length-input').forEach(input => {
+        input.addEventListener('input', (e) => {
+          const idx = parseInt(e.target.dataset.wallIndex, 10);
+          wallLengths[idx] = Math.max(0, parseFloat(e.target.value) || 0);
+          recalculateAll();
+        });
+      });
+    }
+
+    function renderOpeningsTable() {
+      if (openingAreas.length === 0) {
+        openingsTableBody.innerHTML = `
+          <tr>
+            <td colspan="2" class="py-4 px-3 text-center text-slate-400 italic">No doors or windows added.</td>
+          </tr>
+        `;
+        return;
+      }
+
+      openingsTableBody.innerHTML = '';
+      openingAreas.forEach((area, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/70 transition';
+
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 font-medium text-slate-700">Door / Window ${idx + 1}</td>
+          <td class="py-2.5 px-3">
+            <input type="number" step="0.01" min="0" value="${area === 0 ? '' : area}" placeholder="0.00"
+              data-opening-index="${idx}"
+              class="opening-area-input w-full max-w-[180px] rounded-lg border border-slate-300 px-3 py-1.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </td>
+        `;
+        openingsTableBody.appendChild(tr);
+      });
+
+      document.querySelectorAll('.opening-area-input').forEach(input => {
+        input.addEventListener('input', (e) => {
+          const idx = parseInt(e.target.dataset.openingIndex, 10);
+          openingAreas[idx] = Math.max(0, parseFloat(e.target.value) || 0);
+          recalculateAll();
+        });
+      });
+    }
+
+    function recalculateAll() {
+      const height = getActiveHeight();
+
+      // 1. Update each wall row & sum total gross wall area
+      let totalGrossWallArea = 0;
+      wallLengths.forEach((len, idx) => {
+        const rowArea = (parseFloat(len) || 0) * height;
+        totalGrossWallArea += rowArea;
+        const cell = document.getElementById(`wall-area-${idx}`);
+        if (cell) cell.textContent = `${rowArea.toFixed(2)} m²`;
+      });
+
+      // 2. Sum doors and windows area
+      const totalOpeningsArea = openingAreas.reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+
+      // 3. Subtract openings from total walls
+      const netWallArea = totalGrossWallArea - totalOpeningsArea;
+
+      // 4. Add extra area if applicable
+      const appliedExtra = hasExtraArea ? (Math.max(0, parseFloat(extraAreaValue) || 0)) : 0;
+      const finalTotalArea = netWallArea + appliedExtra;
+
+      // Update Displays
+      document.getElementById('totalWallAreaDisplay').textContent = totalGrossWallArea.toFixed(2);
+      document.getElementById('totalOpeningsAreaDisplay').textContent = totalOpeningsArea.toFixed(2);
+      document.getElementById('netWallAreaDisplay').textContent = netWallArea.toFixed(2);
+
+      // Update Summary Card
+      document.getElementById('summaryHeight').textContent = height.toFixed(2);
+      document.getElementById('summaryWallCount').textContent = wallLengths.length;
+      document.getElementById('summaryGrossWall').textContent = totalGrossWallArea.toFixed(2);
+      document.getElementById('summaryOpeningCount').textContent = openingAreas.length;
+      document.getElementById('summaryOpenings').textContent = totalOpeningsArea.toFixed(2);
+      document.getElementById('summaryNetWall').textContent = netWallArea.toFixed(2);
+      document.getElementById('summaryExtra').textContent = appliedExtra.toFixed(2);
+      document.getElementById('finalTotalDisplay').textContent = finalTotalArea.toFixed(2);
+    }
+
+    // Event Listeners: Height Tabs
+    heightTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        heightTabs.forEach(t => {
+          t.classList.remove('bg-blue-600', 'text-white', 'border-blue-600', 'shadow-sm');
+          t.classList.add('bg-white', 'text-slate-700', 'border-slate-300');
+        });
+        tab.classList.remove('bg-white', 'text-slate-700', 'border-slate-300');
+        tab.classList.add('bg-blue-600', 'text-white', 'border-blue-600', 'shadow-sm');
+
+        selectedHeightMode = tab.dataset.height;
+        if (selectedHeightMode === 'custom') {
+          customHeightContainer.classList.remove('hidden');
+          customHeightInput.focus();
+        } else {
+          customHeightContainer.classList.add('hidden');
+        }
+        renderWallsTable();
+        recalculateAll();
+      });
+    });
+
+    customHeightInput.addEventListener('input', (e) => {
+      customHeightValue = Math.max(0, parseFloat(e.target.value) || 0);
+      renderWallsTable();
+      recalculateAll();
+    });
+
+    // Event Listener: Number of Walls
+    numWallsInput.addEventListener('input', (e) => {
+      let count = parseInt(e.target.value, 10);
+      if (isNaN(count) || count < 1) count = 1;
+      if (count > 100) count = 100;
+
+      if (count > wallLengths.length) {
+        while (wallLengths.length < count) wallLengths.push(0);
+      } else {
+        wallLengths = wallLengths.slice(0, count);
+      }
+      renderWallsTable();
+      recalculateAll();
+    });
+
+    // Event Listener: Number of Openings
+    numOpeningsInput.addEventListener('input', (e) => {
+      let count = parseInt(e.target.value, 10);
+      if (isNaN(count) || count < 0) count = 0;
+      if (count > 100) count = 100;
+
+      if (count > openingAreas.length) {
+        while (openingAreas.length < count) openingAreas.push(0);
+      } else {
+        openingAreas = openingAreas.slice(0, count);
+      }
+      renderOpeningsTable();
+      recalculateAll();
+    });
+
+    // Event Listeners: Extra Area Toggle
+    extraNoBtn.addEventListener('click', () => {
+      hasExtraArea = false;
+      extraNoBtn.className = 'px-4 py-2 rounded-lg text-sm font-semibold border bg-blue-600 text-white border-blue-600 transition';
+      extraYesBtn.className = 'px-4 py-2 rounded-lg text-sm font-semibold border bg-white text-slate-700 border-slate-300 hover:bg-slate-50 transition';
+      extraAreaInputContainer.classList.add('hidden');
+      recalculateAll();
+    });
+
+    extraYesBtn.addEventListener('click', () => {
+      hasExtraArea = true;
+      extraYesBtn.className = 'px-4 py-2 rounded-lg text-sm font-semibold border bg-blue-600 text-white border-blue-600 transition';
+      extraNoBtn.className = 'px-4 py-2 rounded-lg text-sm font-semibold border bg-white text-slate-700 border-slate-300 hover:bg-slate-50 transition';
+      extraAreaInputContainer.classList.remove('hidden');
+      extraAreaInput.focus();
+      recalculateAll();
+    });
+
+    extraAreaInput.addEventListener('input', (e) => {
+      extraAreaValue = Math.max(0, parseFloat(e.target.value) || 0);
+      recalculateAll();
+    });
+
+    // Reset All
+    resetBtn.addEventListener('click', () => {
+      selectedHeightMode = '2.4';
+      customHeightValue = 0;
+      customHeightInput.value = '';
+      customHeightContainer.classList.add('hidden');
+
+      heightTabs.forEach((t, idx) => {
+        if (idx === 0) {
+          t.className = 'height-tab py-2.5 px-3 rounded-lg border text-sm font-semibold transition text-center bg-blue-600 text-white border-blue-600 shadow-sm';
+        } else {
+          t.className = 'height-tab py-2.5 px-3 rounded-lg border text-sm font-semibold transition text-center bg-white text-slate-700 border-slate-300 hover:bg-slate-50';
+        }
+      });
+
+      numWallsInput.value = 4;
+      wallLengths = [0, 0, 0, 0];
+
+      numOpeningsInput.value = 2;
+      openingAreas = [0, 0];
+
+      hasExtraArea = false;
+      extraAreaValue = 0;
+      extraAreaInput.value = '';
+      extraNoBtn.click();
+
+      renderWallsTable();
+      renderOpeningsTable();
+      recalculateAll();
+    });
+
+    // Copy Summary
+    copySummaryBtn.addEventListener('click', () => {
+      const height = getActiveHeight().toFixed(2);
+      const gross = document.getElementById('summaryGrossWall').textContent;
+      const openings = document.getElementById('summaryOpenings').textContent;
+      const net = document.getElementById('summaryNetWall').textContent;
+      const extra = document.getElementById('summaryExtra').textContent;
+      const finalTotal = document.getElementById('finalTotalDisplay').textContent;
+
+      const text = [
+        'House Wall Area Calculation',
+        `Wall Height: ${height} m`,
+        `Total Gross Wall Area (${wallLengths.length} walls): ${gross} m²`,
+        `Doors & Windows Deduction (${openingAreas.length} items): -${openings} m²`,
+        `Net Wall Area: ${net} m²`,
+        `Extra Area Added: +${extra} m²`,
+        `Final Total Wall Area: ${finalTotal} m²`
+      ].join('\n');
+
+      navigator.clipboard.writeText(text).then(() => {
+        copyFeedback.classList.remove('hidden');
+        setTimeout(() => copyFeedback.classList.add('hidden'), 2500);
+      });
+    });
+
+    // Initial Render
+    renderWallsTable();
+    renderOpeningsTable();
+    recalculateAll();
+  </script>
+</body>
+</html>
